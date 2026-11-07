@@ -45,9 +45,45 @@ const ESTILOS = {
 } as const
 type Estilo = keyof typeof ESTILOS
 
-/** Sin clave se usa Positron de OpenFreeMap (gratuito, sin registro). */
+function estiloSinClave(estilo: Estilo, oscuro: boolean): string | StyleSpecification {
+  if (estilo === "calles")
+    return "https://tiles.openfreemap.org/styles/liberty"
+  if (estilo === "relieve") {
+    return {
+      version: 8,
+      sources: {
+        relieve: {
+          type: "raster",
+          tiles: ["https://a.tile.opentopomap.org/{z}/{x}/{y}.png"],
+          tileSize: 256,
+          attribution:
+            "Map data © OpenStreetMap contributors, SRTM | Map style © OpenTopoMap",
+        },
+      },
+      layers: [{ id: "relieve", type: "raster", source: "relieve" }],
+    }
+  }
+  if (estilo === "satelite") {
+    return {
+      version: 8,
+      sources: {
+        satelite: {
+          type: "raster",
+          tiles: [
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          ],
+          tileSize: 256,
+          attribution: "Imagery © Esri",
+        },
+      },
+      layers: [{ id: "satelite", type: "raster", source: "satelite" }],
+    }
+  }
+  return `https://tiles.openfreemap.org/styles/${oscuro ? "dark" : "positron"}`
+}
+
 function urlEstilo(estilo: Estilo, oscuro: boolean) {
-  if (!CLAVE_MAPTILER) return "https://tiles.openfreemap.org/styles/positron"
+  if (!CLAVE_MAPTILER) return estiloSinClave(estilo, oscuro)
   const id = ESTILOS[estilo][oscuro ? "oscuro" : "claro"]
   return `https://api.maptiler.com/maps/${id}/style.json?key=${CLAVE_MAPTILER}`
 }
@@ -60,8 +96,12 @@ function estiloMapa(
 ): { clave: string; estilo: string | StyleSpecification } {
   if (vintage)
     return { clave: `vintage-${oscuro}`, estilo: estiloVintage(oscuro) }
-  const url = urlEstilo(estilo, oscuro)
-  return { clave: url, estilo: url }
+  const mapaBase = urlEstilo(estilo, oscuro)
+  return {
+    clave:
+      typeof mapaBase === "string" ? mapaBase : `${estilo}-${oscuro ? "dark" : "light"}`,
+    estilo: mapaBase,
+  }
 }
 
 const TITULOS_CORTOS: Record<Metrica, string> = {
@@ -469,18 +509,15 @@ export function MapaCiudades({ etl }: { etl: PipelineEtl }) {
             </button>
             {capasAbiertas && (
               <div id={idCapas} className="flex flex-col gap-3 border-t pt-3">
-                {CLAVE_MAPTILER && !vintage && (
-                  <Segmentado
-                    className="hidden @xl:flex"
-                    etiqueta="Mapa base"
-                    opciones={(Object.keys(ESTILOS) as Estilo[]).map((e) => ({
-                      valor: e,
-                      titulo: ESTILOS[e].titulo,
-                    }))}
-                    valor={estilo}
-                    alCambiar={setEstilo}
-                  />
-                )}
+                <Segmentado
+                  etiqueta="Mapa base"
+                  opciones={(Object.keys(ESTILOS) as Estilo[]).map((e) => ({
+                    valor: e,
+                    titulo: ESTILOS[e].titulo,
+                  }))}
+                  valor={estilo}
+                  alCambiar={setEstilo}
+                />
                 <Segmentado
                   etiqueta="Filtro (toda la página)"
                   opciones={(Object.keys(FILTROS) as Filtro[]).map((f) => ({
