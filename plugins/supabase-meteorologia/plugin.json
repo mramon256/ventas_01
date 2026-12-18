@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "supabase-meteorologia",
+  "version": "1.0.0",
+  "description": "Acceso de solo lectura al proyecto Supabase de la práctica ETL meteorológica mediante MCP.",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/supabase-meteorologia/SKILL.md"
+    }
+  }
+}

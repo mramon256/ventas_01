@@ -1,0 +1,17 @@
+{
+  "name": "ventas-01",
+  "plugins": [
+    {
+      "name": "supabase-meteorologia",
+      "source": {
+        "source": "local",
+        "path": "./plugins/supabase-meteorologia"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Data"
+    }
+  ]
+}
